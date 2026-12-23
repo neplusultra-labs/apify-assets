@@ -1,0 +1,29 @@
+name: Decode PNG assets
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'assets-b64/**'
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode base64 PNGs
+        run: |
+          mkdir -p assets
+          for f in assets-b64/*.png.b64; do
+            base64 -d "$f" > "assets/$(basename "$f" .b64)"
+          done
+          file assets/*.png
+          sha256sum assets/*.png
+      - name: Commit decoded PNGs
+        run: |
+          git config user.name "neplusultra-labs"
+          git config user.email "neplusultra-labs@users.noreply.github.com"
+          git add assets
+          git diff --cached --quiet && exit 0
+          git commit -m "Decode PNG assets"
+          git push
